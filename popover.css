@@ -1,0 +1,145 @@
+/*!
+ * popover.css — Styles for jquery.popover.js
+ * Drop this into your project alongside jquery.popover.js.
+ * All colours/sizes are driven by CSS custom properties so you can
+ * override them per-theme without touching this file.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ── Design tokens (override in :root or a parent selector) ──── */
+:root {
+  --popover-bg          : #1e1d19;
+  --popover-border      : #3a3830;
+  --popover-shadow      : 0 8px 40px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+  --popover-radius      : 10px;
+  --popover-padding     : 16px 18px;
+  --popover-max-width   : min(360px, calc(100vw - 24px));
+  --popover-arrow-size  : 9px;   /* keep in sync with plugin arrowSize option */
+  --popover-z           : 99999;
+  --popover-duration    : 0.18s;
+}
+
+/* ── Fixed mount-point (injected by plugin) ─────────────────── */
+#popover-plugin-container {
+  position      : fixed;
+  top           : 0;
+  left          : 0;
+  width         : 0;
+  height        : 0;
+  z-index       : var(--popover-z);
+  pointer-events: none;
+}
+
+/* ── Box base ───────────────────────────────────────────────── */
+.popover-box {
+  position      : absolute;
+  pointer-events: none;          /* off while hidden — on while visible */
+  background    : var(--popover-bg);
+  border        : 1px solid var(--popover-border);
+  border-radius : var(--popover-radius);
+  box-shadow    : var(--popover-shadow);
+  padding       : var(--popover-padding);
+  max-width     : var(--popover-max-width);
+  width         : max-content;
+
+  /* Hidden state ------------------------------------------------
+     We use visibility (not display) so CSS transitions work.
+     visibility is delayed on close so the fade-out plays fully. */
+  visibility    : hidden;
+  opacity       : 0;
+  transform     : scale(.95) translateY(-4px);
+  transition    :
+    opacity    var(--popover-duration) ease,
+    transform  var(--popover-duration) ease,
+    visibility 0s linear var(--popover-duration); /* delayed hide */
+}
+
+/* ── Visible state ──────────────────────────────────────────── */
+.popover-box.is-visible {
+  visibility    : visible;
+  pointer-events: auto;
+  opacity       : 1;
+  transform     : scale(1) translateY(0);
+  transition    :
+    opacity    var(--popover-duration) ease,
+    transform  var(--popover-duration) ease,
+    visibility 0s linear 0s;            /* instant show */
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Arrow — two overlapping triangles (border + fill) per side
+   Arrow position is set by JS via CSS custom properties:
+     --popover-arrow-left  (for top/bottom placement)
+     --popover-arrow-top   (for left/right placement)
+══════════════════════════════════════════════════════════════ */
+
+/* Shared pseudo-element base */
+.popover-box::before,
+.popover-box::after {
+  content  : '';
+  position : absolute;
+  width    : 0;
+  height   : 0;
+  border   : var(--popover-arrow-size) solid transparent;
+  pointer-events: none;
+}
+/* Inner triangle (fill) is 1px smaller */
+.popover-box::after {
+  border-width: calc(var(--popover-arrow-size) - 1px);
+}
+
+/* ── pos-bottom  (arrow points UP, box is below trigger) ───── */
+.popover-box.pos-bottom::before {
+  top      : calc(var(--popover-arrow-size) * -2);
+  left     : var(--popover-arrow-left, 50%);
+  transform: translateX(-50%);
+  border-bottom-color: var(--popover-border);
+}
+.popover-box.pos-bottom::after {
+  top      : calc((var(--popover-arrow-size) - 1px) * -2 + 1px);
+  left     : var(--popover-arrow-left, 50%);
+  transform: translateX(-50%);
+  border-bottom-color: var(--popover-bg);
+}
+
+/* ── pos-top  (arrow points DOWN, box is above trigger) ─────── */
+.popover-box.pos-top::before {
+  bottom   : calc(var(--popover-arrow-size) * -2);
+  left     : var(--popover-arrow-left, 50%);
+  transform: translateX(-50%);
+  border-top-color: var(--popover-border);
+}
+.popover-box.pos-top::after {
+  bottom   : calc((var(--popover-arrow-size) - 1px) * -2 + 1px);
+  left     : var(--popover-arrow-left, 50%);
+  transform: translateX(-50%);
+  border-top-color: var(--popover-bg);
+}
+
+/* ── pos-right  (arrow points LEFT, box is right of trigger) ── */
+.popover-box.pos-right::before {
+  left     : calc(var(--popover-arrow-size) * -2);
+  top      : var(--popover-arrow-top, 50%);
+  transform: translateY(-50%);
+  border-right-color: var(--popover-border);
+}
+.popover-box.pos-right::after {
+  left     : calc((var(--popover-arrow-size) - 1px) * -2 + 1px);
+  top      : var(--popover-arrow-top, 50%);
+  transform: translateY(-50%);
+  border-right-color: var(--popover-bg);
+}
+
+/* ── pos-left  (arrow points RIGHT, box is left of trigger) ─── */
+.popover-box.pos-left::before {
+  right    : calc(var(--popover-arrow-size) * -2);
+  top      : var(--popover-arrow-top, 50%);
+  transform: translateY(-50%);
+  border-left-color: var(--popover-border);
+}
+.popover-box.pos-left::after {
+  right    : calc((var(--popover-arrow-size) - 1px) * -2 + 1px);
+  top      : var(--popover-arrow-top, 50%);
+  transform: translateY(-50%);
+  border-left-color: var(--popover-bg);
+}

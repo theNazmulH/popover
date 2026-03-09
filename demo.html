@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>jquery.popover.js — Plugin Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+<!-- 1. Plugin CSS -->
+<link rel="stylesheet" href="popover.css"/>
+
+<style>
+/* ─── Page chrome ────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg      : #0f0e0c;
+  --surface : #1a1915;
+  --border  : #2e2c26;
+  --ink     : #e8e4d9;
+  --dim     : #8a8472;
+  --amber   : #c8a96e;
+  --teal    : #7fb8a0;
+  --red     : #c46b5a;
+  --mono    : 'DM Mono', monospace;
+  --serif   : 'Fraunces', serif;
+
+  /* ── Override plugin tokens to match our theme ── */
+  --popover-bg    : #1e1d19;
+  --popover-border: #3a3830;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.7;
+  min-height: 100vh;
+}
+
+/* ─── Header ─────────────────────────────────── */
+.pg-header {
+  padding: 56px 24px 36px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.pg-header h1 {
+  font-family: var(--serif);
+  font-size: clamp(1.8rem,4vw,3rem);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  margin-bottom: 8px;
+}
+.pg-header h1 em { font-style: italic; color: var(--amber); }
+.pg-header p { color: var(--dim); font-size: 13px; }
+
+/* ─── Section ────────────────────────────────── */
+.section {
+  padding: 48px 32px;
+  border-bottom: 1px solid var(--border);
+  max-width: 900px;
+  margin: 0 auto;
+}
+.section-label {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 20px;
+}
+.section h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 1.4rem;
+  margin-bottom: 10px;
+}
+.section p {
+  color: var(--dim);
+  font-size: 13px;
+  margin-bottom: 20px;
+  max-width: 560px;
+}
+
+/* ─── Trigger rows ───────────────────────────── */
+.trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+/* ─── Buttons ────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  padding: 9px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color .18s, color .18s, background .18s;
+  white-space: nowrap;
+}
+.btn .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .6;
+  flex-shrink: 0;
+}
+.btn:hover                 { border-color: var(--amber); color: var(--amber); }
+.btn.is-active             { border-color: var(--amber); color: var(--amber); background: rgba(200,169,110,.07); }
+.btn.teal:hover,
+.btn.teal.is-active        { border-color: var(--teal);  color: var(--teal);  }
+.btn.teal.is-active        { background: rgba(127,184,160,.07); }
+.btn.red:hover,
+.btn.red.is-active         { border-color: var(--red);   color: var(--red);   }
+.btn.red.is-active         { background: rgba(196,107,90,.07); }
+
+/* ─── Code block ─────────────────────────────── */
+pre {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  overflow-x: auto;
+  color: var(--ink);
+  margin-top: 16px;
+}
+pre .c { color: var(--dim); }         /* comment */
+pre .k { color: var(--amber); }       /* keyword / function */
+pre .s { color: var(--teal); }        /* string */
+pre .p { color: var(--red); }         /* punctuation highlight */
+
+/* ─── Edge-test strip ────────────────────────── */
+.edge-strip {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 36px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.edge-label { font-size: 11px; color: var(--dim); letter-spacing:.07em; text-transform: uppercase; }
+
+/* ─── Footer ─────────────────────────────────── */
+.pg-footer {
+  padding: 28px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.pg-footer em { color: var(--amber); font-style: normal; }
+
+/* ─── Popover inner content styles ──────────── */
+.popover-box {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+}
+.popover-box h3 {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 7px;
+  letter-spacing: -.01em;
+}
+.popover-box h4 {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: .95rem;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+.popover-box p { font-size: 12.5px; color: var(--dim); line-height: 1.75; margin-bottom: 10px; }
+.popover-box p:last-child { margin-bottom: 0; }
+.popover-box a { color: var(--amber); text-decoration: none; border-bottom: 1px solid rgba(200,169,110,.3); }
+.popover-box a:hover { border-color: var(--amber); }
+.popover-box ul, .popover-box ol { padding-left: 18px; margin: 8px 0; color: var(--dim); font-size: 12.5px; }
+.popover-box li { margin-bottom: 3px; }
+.popover-box hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.tip-badge {
+  display: inline-block;
+  font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 4px; margin-bottom: 10px;
+}
+.tip-badge.amber { background: rgba(200,169,110,.15); color: var(--amber); border: 1px solid rgba(200,169,110,.3); }
+.tip-badge.teal  { background: rgba(127,184,160,.15); color: var(--teal);  border: 1px solid rgba(127,184,160,.3); }
+.tip-badge.red   { background: rgba(196,107, 90,.15); color: var(--red);   border: 1px solid rgba(196,107, 90,.3); }
+.tip-btn {
+  display: inline-block; font-family: var(--mono); font-size: 11.5px;
+  padding: 6px 14px; border-radius: 5px; border: 1px solid var(--border);
+  color: var(--ink); background: var(--bg); cursor: pointer;
+  transition: border-color .15s, color .15s; margin-top: 4px;
+}
+.tip-btn:hover { border-color: var(--amber); color: var(--amber); }
+.tip-btn.danger { border-color: var(--red); color: var(--red); }
+.tip-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); margin-top: 10px; }
+.tip-meta span { opacity: .5; }
+</style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────── -->
+<header class="pg-header">
+  <h1>jquery<em>.popover</em>.js</h1>
+  <p>Reusable smart-positioning tooltip/popover jQuery plugin</p>
+</header>
+
+
+<!-- ══════════════════════════════════════════════
+     SECTION 1 — Auto-init (data-attribute API)
+══════════════════════════════════════════════ -->
+<section class="section">
+  <span class="section-label">01 — Auto-init</span>
+  <h2>Data-attribute API</h2>
+  <p>
+    Add <code>data-popover="#id"</code> to any trigger and call
+    <code>$.popover.init()</code> once. No extra JS per trigger needed.
+  </p>
+
+  <div class="trigger-row">
+    <button class="btn" data-popover="#tip-auto-1">
+      <span class="dot"></span> Rich content
+    </button>
+    <button class="btn teal" data-popover="#tip-auto-2">
+      <span class="dot"></span> Status card
+    </button>
+    <button class="btn red" data-popover="#tip-auto-3">
+      <span class="dot"></span> Delete record
+    </button>
+  </div>
+
+  <pre><span class="c">/* HTML */</span>
+&lt;button <span class="k">data-popover</span>=<span class="s">"#my-tip"</span>&gt;Open&lt;/button&gt;
+&lt;div <span class="k">id</span>=<span class="s">"my-tip"</span> <span class="k">class</span>=<span class="s">"popover-box"</span>&gt;…content…&lt;/div&gt;
+
+<span class="c">/* JS — one line */</span>
+<span class="k">$.popover</span>.init();</pre>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     SECTION 2 — $.fn.popover with options
+══════════════════════════════════════════════ -->
+<section class="section">
+  <span class="section-label">02 — $.fn.popover</span>
+  <h2>jQuery collection plugin with options</h2>
+  <p>
+    Call <code>.popover(options)</code> directly on a selector for per-group
+    configuration — preferred placement, custom callbacks, etc.
+  </p>
+
+  <div class="trigger-row">
+    <button class="btn" id="trig-prefer-top">
+      <span class="dot"></span> Prefer top
+    </button>
+    <button class="btn teal" id="trig-prefer-right">
+      <span class="dot"></span> Prefer right
+    </button>
+    <button class="btn" id="trig-callbacks" data-popover="#tip-callbacks">
+      <span class="dot"></span> With callbacks
+    </button>
+  </div>
+
+  <pre><span class="c">/* Preferred placement + callbacks */</span>
+<span class="k">$</span>(<span class="s">'#my-trigger'</span>).popover({
+  placement <span class="p">:</span> <span class="s">'top'</span>,       <span class="c">// 'top'|'bottom'|'left'|'right'|'auto'</span>
+  gap       <span class="p">:</span> 14,          <span class="c">// px gap between trigger and box</span>
+  edgePad   <span class="p">:</span> 12,          <span class="c">// min px from viewport edge</span>
+  onOpen    <span class="p">:</span> <span class="k">function</span>($box, $trig) { console.log(<span class="s">'opened'</span>, $trig); },
+  onClose   <span class="p">:</span> <span class="k">function</span>($box, $trig) { console.log(<span class="s">'closed'</span>, $trig); }
+});</pre>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     SECTION 3 — Programmatic API
+══════════════════════════════════════════════ -->
+<section class="section">
+  <span class="section-label">03 — Programmatic API</span>
+  <h2>Open, close &amp; reposition via JS</h2>
+  <p>
+    Use the <code>$.popover</code> namespace to control popovers from your
+    own application logic — no click required.
+  </p>
+
+  <div class="trigger-row">
+    <button class="btn" id="btn-prog-open">
+      <span class="dot"></span> $.popover.open(…)
+    </button>
+    <button class="btn red" id="btn-prog-close">
+      <span class="dot"></span> $.popover.close()
+    </button>
+  </div>
+
+  <!-- The target box for programmatic open -->
+  <div id="tip-prog" class="popover-box" role="tooltip">
+    <span class="tip-badge amber">Programmatic</span>
+    <h3>Opened via JS</h3>
+    <p>This popover was triggered by <code>$.popover.open()</code>, not a click event. Useful for tours, onboarding flows, and validation hints.</p>
+    <button class="tip-btn" data-popover-close>Dismiss</button>
+  </div>
+
+  <pre><span class="c">/* Open a specific trigger programmatically */</span>
+<span class="k">$.popover</span>.open( <span class="k">$</span>(<span class="s">'#my-trigger'</span>) );
+
+<span class="c">/* Close whatever is open */</span>
+<span class="k">$.popover</span>.close();
+
+<span class="c">/* Reposition after dynamic content change */</span>
+<span class="k">$.popover</span>.reposition();</pre>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     SECTION 4 — Close button inside box
+══════════════════════════════════════════════ -->
+<section class="section">
+  <span class="section-label">04 — Close button</span>
+  <h2>data-popover-close inside the box</h2>
+  <p>
+    Any element inside a popover box with the <code>data-popover-close</code>
+    attribute will close the popover when clicked.
+  </p>
+
+  <div class="trigger-row">
+    <button class="btn red" data-popover="#tip-close-btn">
+      <span class="dot"></span> Confirm action
+    </button>
+  </div>
+
+  <pre><span class="c">/* Any element inside the box closes it */</span>
+&lt;div <span class="k">class</span>=<span class="s">"popover-box"</span>&gt;
+  &lt;p&gt;Are you sure?&lt;/p&gt;
+  &lt;button <span class="k">data-popover-close</span>&gt;Cancel&lt;/button&gt;
+&lt;/div&gt;</pre>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+     EDGE / VIEWPORT COLLISION TEST
+══════════════════════════════════════════════ -->
+<div class="edge-strip">
+  <span class="edge-label">Viewport collision →</span>
+  <button class="btn" data-popover="#tip-edge-l" style="margin-right:auto">
+    <span class="dot"></span> Left edge
+  </button>
+  <button class="btn" data-popover="#tip-edge-c">
+    <span class="dot"></span> Centre
+  </button>
+  <button class="btn" data-popover="#tip-edge-r" style="margin-left:auto">
+    <span class="dot"></span> Right edge
+  </button>
+</div>
+
+
+<!-- ── Footer ───────────────────────────────── -->
+<footer class="pg-footer">
+  jquery.popover.js · <em>zero dependencies beyond jQuery</em>
+</footer>
+
+
+<!-- ══════════════════════════════════════════════
+     POPOVER BOX TEMPLATES
+     (plugin moves these into its fixed container)
+══════════════════════════════════════════════ -->
+
+<!-- Auto-init tooltips -->
+<div id="tip-auto-1" class="popover-box" role="tooltip">
+  <span class="tip-badge amber">Component</span>
+  <h3>Smart Popover Plugin</h3>
+  <p>Supports full <a href="#">HTML content</a> — headings, links, lists, buttons and images.</p>
+  <ul>
+    <li>Viewport-aware positioning</li>
+    <li>Dynamic arrow direction</li>
+    <li>One popover at a time</li>
+  </ul>
+  <hr/>
+  <button class="tip-btn">Learn more →</button>
+</div>
+
+<div id="tip-auto-2" class="popover-box" role="tooltip">
+  <span class="tip-badge teal">Operational</span>
+  <h4>All systems nominal</h4>
+  <p>Last checked 2 minutes ago. No incidents across any region.</p>
+  <hr/>
+  <div class="tip-meta">
+    <span>99.98% uptime</span>·<span>3 regions</span>·<span>12ms avg</span>
+  </div>
+</div>
+
+<div id="tip-auto-3" class="popover-box" role="tooltip">
+  <span class="tip-badge red">Destructive</span>
+  <h3>Delete permanently?</h3>
+  <p>This <strong style="color:var(--ink)">cannot be undone</strong>. All associated data will be removed.</p>
+  <div style="display:flex;gap:8px;margin-top:4px">
+    <button class="tip-btn danger">Confirm</button>
+    <button class="tip-btn" data-popover-close>Cancel</button>
+  </div>
+</div>
+
+<!-- $.fn.popover option demos -->
+<div id="tip-prefer-top" class="popover-box" role="tooltip">
+  <h4>Prefers top</h4>
+  <p>This group was initialised with <code>placement:'top'</code>. Falls back if there's no room above.</p>
+</div>
+
+<div id="tip-prefer-right" class="popover-box" role="tooltip">
+  <h4>Prefers right</h4>
+  <p>This group was initialised with <code>placement:'right'</code>. Falls back if there's no room on the right.</p>
+</div>
+
+<div id="tip-callbacks" class="popover-box" role="tooltip">
+  <h4>Callback fired</h4>
+  <p>Check your browser console — <code>onOpen</code> and <code>onClose</code> callbacks are wired up for this trigger.</p>
+</div>
+
+<!-- Close-button demo -->
+<div id="tip-close-btn" class="popover-box" role="tooltip">
+  <span class="tip-badge red">Destructive</span>
+  <h3>Confirm deletion?</h3>
+  <p>Click <em>Cancel</em> to close via <code>data-popover-close</code>.</p>
+  <div style="display:flex;gap:8px;margin-top:4px">
+    <button class="tip-btn danger">Confirm</button>
+    <button class="tip-btn" data-popover-close>Cancel</button>
+  </div>
+</div>
+
+<!-- Edge collision boxes -->
+<div id="tip-edge-l" class="popover-box" role="tooltip">
+  <h4>Left edge</h4>
+  <p>Not enough room on the left → auto-flips <strong style="color:var(--ink)">right</strong>.</p>
+</div>
+<div id="tip-edge-c" class="popover-box" role="tooltip">
+  <h4>Centre</h4>
+  <p>Ample space → default <strong style="color:var(--ink)">bottom</strong> placement.</p>
+</div>
+<div id="tip-edge-r" class="popover-box" role="tooltip">
+  <h4>Right edge</h4>
+  <p>Not enough room on the right → auto-flips <strong style="color:var(--ink)">left</strong>.</p>
+</div>
+
+<!-- Programmatic target -->
+
+
+<!-- 2. Plugin JS -->
+<script src="jquery.popover.js"></script>
+
+<script>
+$(function () {
+
+  /* ── 1. Auto-init all [data-popover] triggers ──────────────── */
+  $.popover.init();
+
+  /* ── 2. $.fn.popover with options ──────────────────────────── */
+  $('#trig-prefer-top').popover({
+    placement: 'top'
+  }).attr('data-popover', '#tip-prefer-top');   // wire box via data attr
+
+  $('#trig-prefer-right').popover({
+    placement: 'right'
+  }).attr('data-popover', '#tip-prefer-right');
+
+  $('#trig-callbacks').popover({
+    onOpen : function ($box, $trig) {
+      console.log('[popover] opened →', $trig.text().trim());
+    },
+    onClose: function ($box, $trig) {
+      console.log('[popover] closed →', $trig.text().trim());
+    }
+  });
+
+  /* ── 3. Programmatic open / close buttons ──────────────────── */
+  $('#btn-prog-open').on('click', function (e) {
+    e.stopPropagation();
+    // Point the virtual trigger at our box then open
+    var $trig = $(this).attr('data-popover', '#tip-prog');
+    $.popover.open($trig);
+  });
+
+  $('#btn-prog-close').on('click', function (e) {
+    e.stopPropagation();
+    $.popover.close();
+  });
+
+});
+</script>
+</body>
+</html>
